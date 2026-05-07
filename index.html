@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<!-- DRC Construction Services — Daily Log Quality Scorer v1.0 -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Log Scorer — DRC Construction Services</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg-secondary: #f5f4f1;
+    --bg-tertiary: #eeedea;
+    --text: #1a1a18;
+    --text-secondary: #5f5e5a;
+    --text-tertiary: #888780;
+    --border: rgba(0,0,0,0.12);
+    --border-mid: rgba(0,0,0,0.2);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --green-bg: #EAF3DE; --green-border: #639922; --green-text: #27500A;
+    --blue-bg: #E6F1FB; --blue-border: #378ADD; --blue-text: #0C447C;
+    --amber-bg: #FAEEDA; --amber-border: #BA7517; --amber-text: #633806;
+    --red-bg: #FCEBEB; --red-border: #E24B4A; --red-text: #791F1F;
+    --gray-bg: #F1EFE8; --gray-border: #888780; --gray-text: #444441;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1e1c;
+      --bg-secondary: #2a2a28;
+      --bg-tertiary: #333331;
+      --text: #f0ede6;
+      --text-secondary: #b4b2a9;
+      --text-tertiary: #888780;
+      --border: rgba(255,255,255,0.1);
+      --border-mid: rgba(255,255,255,0.2);
+      --green-bg: #173404; --green-border: #639922; --green-text: #C0DD97;
+      --blue-bg: #042C53; --blue-border: #378ADD; --blue-text: #B5D4F4;
+      --amber-bg: #412402; --amber-border: #BA7517; --amber-text: #FAC775;
+      --red-bg: #501313; --red-border: #E24B4A; --red-text: #F7C1C1;
+      --gray-bg: #2C2C2A; --gray-border: #888780; --gray-text: #D3D1C7;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg-tertiary);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .page { max-width: 720px; margin: 0 auto; }
+
+  .page-header {
+    margin-bottom: 2rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .page-header .company {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+
+  .page-header h1 {
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .page-header p {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .version-tag {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 4px;
+  }
+
+  .card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin: 1.5rem 0 0.75rem;
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+
+  @media (max-width: 520px) {
+    .meta-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  .field-group label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+
+  .field-group input, .field-group select {
+    width: 100%;
+    font-size: 13px;
+    padding: 7px 10px;
+    border: 0.5px solid var(--border-mid);
+    border-radius: var(--radius-md);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    -webkit-appearance: none;
+  }
+
+  .field-group input:focus, .field-group select:focus {
+    outline: none;
+    border-color: #378ADD;
+    box-shadow: 0 0 0 2px rgba(55,138,221,0.15);
+  }
+
+  .criterion {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    margin-bottom: 12px;
+  }
+
+  .crit-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .crit-title { font-size: 14px; font-weight: 500; color: var(--text); }
+  .crit-weight { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+
+  .toggle-guide {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    text-decoration: underline;
+    background: none;
+    border: none;
+    padding: 0;
+    font-family: inherit;
+    margin-bottom: 10px;
+    display: inline-block;
+  }
+  .toggle-guide:hover { color: var(--text-secondary); }
+
+  .guide-rows { margin-bottom: 12px; }
+  .guide-row {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 6px;
+    margin-bottom: 5px;
+    align-items: baseline;
+  }
+  .guide-num { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+  .guide-text { font-size: 12px; color: var(--text-secondary); }
+
+  .score-btns {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  @media (max-width: 480px) {
+    .score-btns { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  .sbtn {
+    border: 0.5px solid var(--border-mid);
+    border-radius: var(--radius-md);
+    padding: 7px 4px;
+    font-size: 12px;
+    cursor: pointer;
+    background: var(--bg);
+    color: var(--text-secondary);
+    text-align: center;
+    line-height: 1.3;
+    font-family: inherit;
+    transition: background 0.1s;
+  }
+  .sbtn:hover { background: var(--bg-secondary); }
+  .sbtn strong { display: block; font-size: 14px; font-weight: 500; }
+  .sbtn span { font-size: 10px; display: block; margin-top: 1px; }
+
+  .sbtn.s4 { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
+  .sbtn.s3 { background: var(--blue-bg); border-color: var(--blue-border); color: var(--blue-text); }
+  .sbtn.s2 { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-text); }
+  .sbtn.s1 { background: var(--red-bg); border-color: var(--red-border); color: var(--red-text); }
+  .sbtn.sna { background: var(--gray-bg); border-color: var(--gray-border); color: var(--gray-text); }
+
+  .crit-notes {
+    width: 100%;
+    font-size: 12px;
+    padding: 7px 10px;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    color: var(--text);
+    resize: vertical;
+    font-family: inherit;
+    line-height: 1.5;
+  }
+  .crit-notes:focus {
+    outline: none;
+    border-color: var(--border-mid);
+  }
+  .crit-notes::placeholder { color: var(--text-tertiary); }
+
+  .summary {
+    background: var(--bg-secondary);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    margin-top: 1.5rem;
+  }
+
+  .score-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .score-big {
+    font-size: 40px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .band-pill {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: var(--radius-md);
+  }
+
+  .bar-bg {
+    background: var(--bg-tertiary);
+    border-radius: 4px;
+    height: 8px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    border: 0.5px solid var(--border);
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.35s ease, background 0.35s ease;
+  }
+
+  .breakdown-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 16px;
+    margin-bottom: 14px;
+  }
+
+  .bd-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+  .bd-label { color: var(--text-secondary); }
+  .bd-score { font-weight: 500; color: var(--text); }
+
+  .action-row { display: flex; gap: 8px; }
+
+  .btn-action {
+    flex: 1;
+    font-size: 13px;
+    padding: 9px 12px;
+    border: 0.5px solid var(--border-mid);
+    border-radius: var(--radius-md);
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.1s;
+  }
+  .btn-action:hover { background: var(--bg-tertiary); }
+
+  .btn-action.primary {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+  .btn-action.primary:hover { opacity: 0.88; }
+
+  .rubric-ref {
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 0.5px solid var(--border);
+  }
+
+  .ref-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .ref-table th {
+    text-align: left;
+    padding: 6px 10px;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-weight: 500;
+    border: 0.5px solid var(--border);
+  }
+  .ref-table td {
+    padding: 7px 10px;
+    border: 0.5px solid var(--border);
+    color: var(--text-secondary);
+    vertical-align: top;
+  }
+  .ref-table tr:nth-child(even) td { background: var(--bg-secondary); }
+
+  .score-legend {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+
+  .legend-item {
+    padding: 8px 10px;
+    border-radius: var(--radius-md);
+    font-size: 12px;
+  }
+  .legend-item strong { display: block; font-size: 14px; margin-bottom: 2px; }
+  .li4 { background: var(--green-bg); color: var(--green-text); border: 0.5px solid var(--green-border); }
+  .li3 { background: var(--blue-bg); color: var(--blue-text); border: 0.5px solid var(--blue-border); }
+  .li2 { background: var(--amber-bg); color: var(--amber-text); border: 0.5px solid var(--amber-border); }
+  .li1 { background: var(--red-bg); color: var(--red-text); border: 0.5px solid var(--red-border); }
+
+  details summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details[open] summary { margin-bottom: 12px; }
+  details summary::before { content: '+ '; }
+  details[open] summary::before { content: '- '; }
+
+  @media print {
+    body { background: white; padding: 0; }
+    .btn-action, .action-row { display: none; }
+    .criterion, .card, .summary { border: 1px solid #ccc; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <div class="page-header">
+    <div class="company">DRC Construction Services</div>
+    <h1>Daily log quality scoring</h1>
+    <p>Complete one form per employee per day. Score each criterion 1-4 or mark N/A.</p>
+    <div class="version-tag">v1.0 — May 2026</div>
+  </div>
+
+  <div class="section-label">Session info</div>
+
+  <div class="card">
+    <div class="meta-grid">
+      <div class="field-group">
+        <label>Log date</label>
+        <input type="date" id="log-date">
+      </div>
+      <div class="field-group">
+        <label>Employee name</label>
+        <input type="text" id="emp-name" placeholder="Full name">
+      </div>
+      <div class="field-group">
+        <label>Supervisor</label>
+        <input type="text" id="sup-name" placeholder="Scoring supervisor">
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">Scoring criteria</div>
+
+  <div id="criteria-container"></div>
+
+  <div class="summary" id="summary">
+    <div class="score-row">
+      <span class="score-big" id="score-pct">--</span>
+      <span class="band-pill" id="score-band">Score criteria above</span>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" id="score-bar" style="width:0%;background:var(--gray-border);"></div></div>
+    <div class="breakdown-grid" id="breakdown"></div>
+    <div class="action-row">
+      <button class="btn-action" onclick="resetForm()">Clear form</button>
+      <button class="btn-action primary" id="copy-btn" onclick="copyResult()">Copy summary</button>
+    </div>
+  </div>
+
+  <div class="rubric-ref">
+    <details>
+      <summary>View full rubric reference</summary>
+
+      <div class="section-label" style="margin-top:0;">Score meanings</div>
+      <div class="score-legend">
+        <div class="legend-item li4"><strong>4</strong>Exceeds expectations</div>
+        <div class="legend-item li3"><strong>3</strong>Meets expectations</div>
+        <div class="legend-item li2"><strong>2</strong>Inconsistent / partial</div>
+        <div class="legend-item li1"><strong>1</strong>Does not meet</div>
+      </div>
+
+      <div class="section-label">Performance bands</div>
+      <table class="ref-table" style="margin-bottom:1.25rem;">
+        <thead><tr><th>Score</th><th>Band</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td>85-100%</td><td>Strong</td><td>Consistent, reliable documentation. Minimal coaching needed.</td></tr>
+          <tr><td>70-84%</td><td>Acceptable</td><td>Generally solid with minor gaps. Note patterns over time.</td></tr>
+          <tr><td>55-69%</td><td>Needs coaching</td><td>Recurring gaps that require direct supervisor follow-up.</td></tr>
+          <tr><td>&lt;55%</td><td>Requires action</td><td>Systemic issues. Formal correction plan may be warranted.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="section-label">Weighting</div>
+      <table class="ref-table">
+        <thead><tr><th>Criterion</th><th>Weight</th><th>Rationale</th></tr></thead>
+        <tbody>
+          <tr><td>Timeliness</td><td>1.0x</td><td>Standard weight</td></tr>
+          <tr><td>Completeness</td><td>1.25x</td><td>Missing fields drive rework and follow-up</td></tr>
+          <tr><td>Field data accuracy</td><td>1.25x</td><td>Wrong data causes overwrites and data loss</td></tr>
+          <tr><td>Documentation quality</td><td>1.0x</td><td>Standard weight</td></tr>
+          <tr><td>Safety &amp; compliance</td><td>1.0x</td><td>Standard weight; never mark N/A unless no field work</td></tr>
+        </tbody>
+      </table>
+    </details>
+  </div>
+
+</div>
+
+<script>
+const CRITERIA = [
+  {
+    id: "timeliness",
+    title: "Timeliness of daily log",
+    weight: 1,
+    scores: {
+      4: "Submitted same day by cutoff (e.g. 6 pm), no reminders needed.",
+      3: "Submitted same day but after cutoff, or on time with one reminder.",
+      2: "Submitted by next morning with at most one reminder.",
+      1: "Submitted later than next morning or only after repeated reminders."
+    }
+  },
+  {
+    id: "completeness",
+    title: "Completeness of required fields",
+    weight: 1.25,
+    scores: {
+      4: "All required fields present and specific: MH numbers, work detail tied to locations, CCTV, heavy clean, landscape photo, Lee for tomorrow (or explicit 'nothing needed / job done').",
+      3: "All required fields present; one is light on detail but usable without follow-up.",
+      2: "One to two required fields missing, blank, or too vague to be useful.",
+      1: "Three or more required fields missing or vague, or critical fields (MH numbers) absent."
+    }
+  },
+  {
+    id: "data_accuracy",
+    title: "Field data accuracy",
+    weight: 1.25,
+    scores: {
+      4: "Correct sheet numbers and database loaded; operator proactively verifies setup. No rework or overwrite risk created for any crew.",
+      3: "Data and setup correct; any minor issues self-identified and fixed same day, no rework for others.",
+      2: "Setup issues (wrong sheet numbers, wrong database) that create some rework or risk, but caught before actual data loss.",
+      1: "Issues that cause or could easily cause data overwriting or loss, or that generate significant rework by others."
+    }
+  },
+  {
+    id: "documentation",
+    title: "Documentation quality for future crews",
+    weight: 1,
+    scores: {
+      4: "Logs, videos, and notes aligned and stored in correct searchable fields. Exceptions (roots, skipped segments, access issues) clearly flagged and easy to find.",
+      3: "Minor placement or wording issues; another crew can understand the job and next steps without extra digging.",
+      2: "Important info buried in notes or non-searchable fields, or logs without videos that require extra research but can be resolved.",
+      1: "Critical info only in non-searchable notes or missing; logs without video and no explanation, causing significant investigation time or risk of data loss."
+    }
+  },
+  {
+    id: "safety",
+    title: "Safety & compliance",
+    weight: 1,
+    scores: {
+      4: "All safety items noted (traffic control, access issues, utility conflicts, required notifications). Hazards proactively flagged with recommended next action.",
+      3: "Safety-relevant items present and noted; no items flagged after the fact that should have been captured.",
+      2: "A safety or compliance item was present but only noted informally or in passing (e.g., buried in a narrative comment).",
+      1: "Known safety-relevant condition not documented, or required compliance item (e.g., root removal notification) left without follow-up action noted."
+    }
+  }
+];
+
+const scores = {};
+const notesMap = {};
+const showGuide = {};
+
+function init() {
+  document.getElementById("log-date").value = new Date().toISOString().split("T")[0];
+
+  const container = document.getElementById("criteria-container");
+  CRITERIA.forEach(c => {
+    showGuide[c.id] = false;
+    const weightLabel = c.weight > 1 ? `weighted x${c.weight}` : "standard weight";
+
+    const guideRows = Object.entries(c.scores).reverse().map(([k, v]) =>
+      `<div class="guide-row"><span class="guide-num">${k}</span><span class="guide-text">${v}</span></div>`
+    ).join("");
+
+    const btns = [4, 3, 2, 1].map(n => {
+      const labels = { 4: "Exceeds", 3: "Meets", 2: "Inconsistent", 1: "Does not meet" };
+      return `<button class="sbtn" id="btn-${c.id}-${n}" onclick="setScore('${c.id}', ${n})">
+        <strong>${n}</strong><span>${labels[n]}</span>
+      </button>`;
+    }).join("");
+
+    const div = document.createElement("div");
+    div.className = "criterion";
+    div.id = "crit-" + c.id;
+    div.innerHTML = `
+      <div class="crit-top">
+        <div>
+          <div class="crit-title">${c.title}</div>
+          <div class="crit-weight">${weightLabel}</div>
+        </div>
+      </div>
+      <button class="toggle-guide" onclick="toggleGuide('${c.id}')">show scoring guide</button>
+      <div class="guide-rows" id="guide-${c.id}" style="display:none;">${guideRows}</div>
+      <div class="score-btns">
+        ${btns}
+        <button class="sbtn" id="btn-${c.id}-na" onclick="setScore('${c.id}', 'na')">
+          <strong>N/A</strong><span>Not applicable</span>
+        </button>
+      </div>
+      <textarea class="crit-notes" id="notes-${c.id}" rows="2"
+        placeholder="Notes (optional -- specific issues, context)..."
+        oninput="notesMap['${c.id}'] = this.value"></textarea>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function toggleGuide(id) {
+  showGuide[id] = !showGuide[id];
+  document.getElementById("guide-" + id).style.display = showGuide[id] ? "block" : "none";
+  document.querySelector(`#crit-${id} .toggle-guide`).textContent =
+    showGuide[id] ? "hide scoring guide" : "show scoring guide";
+}
+
+function setScore(id, val) {
+  scores[id] = val;
+  [4, 3, 2, 1, "na"].forEach(n => {
+    const btn = document.getElementById(`btn-${id}-${n}`);
+    if (!btn) return;
+    const classMap = { 4: "s4", 3: "s3", 2: "s2", 1: "s1", na: "sna" };
+    btn.className = "sbtn" + (scores[id] === n ? " " + classMap[n] : "");
+  });
+  recalc();
+}
+
+function recalc() {
+  let weightedSum = 0, totalWeight = 0;
+  const items = [];
+
+  CRITERIA.forEach(c => {
+    const s = scores[c.id];
+    if (s === undefined) { items.push({ label: c.title, display: "--" }); return; }
+    if (s === "na") { items.push({ label: c.title, display: "N/A" }); return; }
+    weightedSum += s * c.weight;
+    totalWeight += c.weight;
+    items.push({ label: c.title, display: `${s}/4 (${Math.round((s/4)*100)}%)` });
+  });
+
+  const pctEl = document.getElementById("score-pct");
+  const bandEl = document.getElementById("score-band");
+  const barEl = document.getElementById("score-bar");
+  const bdEl = document.getElementById("breakdown");
+
+  if (totalWeight === 0) {
+    pctEl.textContent = "--";
+    bandEl.textContent = "Score criteria above";
+    bandEl.className = "band-pill";
+    barEl.style.width = "0%";
+    barEl.style.background = "var(--gray-border)";
+    bdEl.innerHTML = "";
+    return;
+  }
+
+  const pct = Math.round((weightedSum / (totalWeight * 4)) * 100);
+  pctEl.textContent = pct + "%";
+  barEl.style.width = pct + "%";
+
+  let band, color;
+  if (pct >= 85)      { band = "Strong";          color = ["var(--green-bg)", "var(--green-border)", "var(--green-text)", "#639922"]; }
+  else if (pct >= 70) { band = "Acceptable";       color = ["var(--blue-bg)",  "var(--blue-border)",  "var(--blue-text)",  "#378ADD"]; }
+  else if (pct >= 55) { band = "Needs coaching";   color = ["var(--amber-bg)", "var(--amber-border)", "var(--amber-text)", "#BA7517"]; }
+  else                { band = "Requires action";  color = ["var(--red-bg)",   "var(--red-border)",   "var(--red-text)",   "#E24B4A"]; }
+
+  bandEl.textContent = band;
+  bandEl.style.background = color[0];
+  bandEl.style.border = `0.5px solid ${color[1]}`;
+  bandEl.style.color = color[2];
+  barEl.style.background = color[3];
+
+  const shortLabels = {
+    "Timeliness of daily log": "Timeliness",
+    "Completeness of required fields": "Completeness",
+    "Field data accuracy": "Field data accuracy",
+    "Documentation quality for future crews": "Documentation quality",
+    "Safety & compliance": "Safety & compliance"
+  };
+
+  bdEl.innerHTML = items.map(i =>
+    `<div class="bd-item">
+      <span class="bd-label">${shortLabels[i.label] || i.label}</span>
+      <span class="bd-score">${i.display}</span>
+    </div>`
+  ).join("");
+}
+
+function copyResult() {
+  const date = document.getElementById("log-date").value || "--";
+  const emp = document.getElementById("emp-name").value || "--";
+  const sup = document.getElementById("sup-name").value || "--";
+  const pct = document.getElementById("score-pct").textContent;
+  const band = document.getElementById("score-band").textContent;
+
+  const lines = [
+    `DRC Construction Services -- Daily Log Score`,
+    `Date: ${date} | Employee: ${emp} | Supervisor: ${sup}`,
+    `Overall: ${pct} -- ${band}`,
+    ``
+  ];
+
+  CRITERIA.forEach(c => {
+    const s = scores[c.id];
+    const note = notesMap[c.id] || "";
+    const scoreStr = s === undefined ? "--" : s === "na" ? "N/A" : `${s}/4`;
+    lines.push(`${c.title}: ${scoreStr}`);
+    if (note) lines.push(`  Note: ${note}`);
+  });
+
+  navigator.clipboard.writeText(lines.join("\n")).then(() => {
+    const btn = document.getElementById("copy-btn");
+    btn.textContent = "Copied!";
+    setTimeout(() => btn.textContent = "Copy summary", 2000);
+  });
+}
+
+function resetForm() {
+  if (!confirm("Clear all scores and notes?")) return;
+  CRITERIA.forEach(c => {
+    delete scores[c.id];
+    delete notesMap[c.id];
+    [4,3,2,1,"na"].forEach(n => {
+      const btn = document.getElementById(`btn-${c.id}-${n}`);
+      if (btn) btn.className = "sbtn";
+    });
+    const notes = document.getElementById(`notes-${c.id}`);
+    if (notes) notes.value = "";
+  });
+  document.getElementById("emp-name").value = "";
+  document.getElementById("sup-name").value = "";
+  document.getElementById("log-date").value = new Date().toISOString().split("T")[0];
+  recalc();
+}
+
+init();
+</script>
+</body>
+</html>
